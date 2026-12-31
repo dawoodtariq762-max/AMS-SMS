@@ -1,5 +1,5 @@
 /*
- * AMS SMS — one-time browser storage migration.
+ * NEXORA TECHNOLOGY — one-time browser storage migration.
  *
  * This file is loaded before every panel/login guard. It copies values from
  * the panel's pre-AMS storage keys to the AMS keys and then removes the old

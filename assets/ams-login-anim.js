@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AMS SMS — CINEMATIC LOGIN EXPERIENCE  ("Signal Horizon")
+   NEXORA TECHNOLOGY — CINEMATIC LOGIN EXPERIENCE  ("Signal Horizon")
    assets/ams-login-anim.js
 
    Companion to assets/ams-login-anim.css. One shared script for every login
@@ -506,16 +506,16 @@
    * ---------------------------------------------------------------- */
   function brandLabel() {
     try { if (window.AMS_BRAND && window.AMS_BRAND.panelName) return window.AMS_BRAND.panelName; } catch (e) {}
-    return 'AMS SMS';
+    return 'NEXORA TECHNOLOGY';
   }
   function brandLogoUrl() {
     try {
       var b = window.AMS_BRAND;
       if (b && b.assets && b.assets.logo) return b.assets.logo;
     } catch (e) {}
-    /* AMS SMS: the supplied official logo is the default mark (2026-10-24).
+    /* NEXORA TECHNOLOGY: the supplied official logo is the default mark (2026-10-24).
        An owner-uploaded branding logo above still wins everywhere. */
-    return '/assets/ams-logo-trim.png?v=ams-20261024';
+    return '/assets/ams-logo-trim.png?v=nexora-1';
   }
   var LOGO_SLOTS = '.m-brand img, .m-brand .ams-ui-mark, .logo img, .logo .ams-ui-mark';
   function restoreImg(span) {

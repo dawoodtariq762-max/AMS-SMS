@@ -42,9 +42,9 @@ const LOGIN_MAX_ATTEMPTS = 6;
  * fresh install is unchanged.
  * ------------------------------------------------------------------ */
 const TEXT_DEFAULTS = {
-  panelName: 'AMS SMS',
-  shortName: 'AMS',
-  loginTitle: 'AMS SMS',
+  panelName: 'NEXORA TECHNOLOGY',
+  shortName: 'NEXORA',
+  loginTitle: 'NEXORA TECHNOLOGY',
   tabTitle: '',                 // blank => derive from panelName
   tagline: 'Intelligent Messaging Infrastructure',
   headerBrand: '',              // blank => panelName
@@ -803,7 +803,7 @@ try{
         reportBrand: p.reportBrand, footerText: p.footerText, supportText: p.supportText,
       };
     } catch (e) {
-      return { panelName: 'AMS SMS', shortName: 'AMS', reportBrand: 'AMS SMS', footerText: '', supportText: '' };
+      return { panelName: 'NEXORA TECHNOLOGY', shortName: 'NEXORA', reportBrand: 'AMS SMS', footerText: '', supportText: '' };
     }
   }
   /* filesystem/URL-safe slug for download filenames */

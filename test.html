@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en" class="ams-light">
-<head><script src="/assets/ams-storage.js?v=ams-20261026-fullrebrand-final"></script>
+<head><script src="/assets/ams-storage.js?v=nexora-1"></script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="icon" type="image/png" href="/assets/ams-favicon.png?v=ams-20261009"  data-brand-favicon />
-<title>AMS SMS — Test Panel</title>
+<link rel="icon" type="image/png" href="/assets/ams-favicon.png?v=nexora-1"  data-brand-favicon />
+<title>NEXORA TECHNOLOGY — Test Panel</title>
 <style id="route-auth-hide">html{visibility:hidden;}</style>
 <script>
 (function(){try{const t=sessionStorage.getItem('ams_token')||localStorage.getItem('ams_token'),r=sessionStorage.getItem('ams_role')||localStorage.getItem('ams_role');if(!t||r!=='test'){location.replace('/test-login');return;}fetch('/api/me',{headers:{Authorization:'Bearer '+t}}).then(x=>{if(!x.ok)throw 0;return x.json()}).then(u=>{if(!u||u.role!=='test')throw 0;document.documentElement.style.visibility='visible';}).catch(()=>{sessionStorage.clear();['ams_token','ams_role','ams_user','ams_name'].forEach(k=>localStorage.removeItem(k));location.replace('/test-login')});}catch(e){sessionStorage.clear();['ams_token','ams_role','ams_user','ams_name'].forEach(k=>localStorage.removeItem(k));location.replace('/test-login')}})();
@@ -67,12 +67,12 @@ th{font-size:12px;text-transform:uppercase;}
 
 
 
-<link rel="stylesheet" href="/assets/ams.css?v=ams-20261026-fullrebrand-final"/><script src="/assets/ams.js?v=ams-20261026-fullrebrand-final" defer></script>
+<link rel="stylesheet" href="/assets/ams.css?v=ams-20261026-fullrebrand-final"/><script src="/assets/ams.js?v=nexora-1" defer></script>
 <link rel="stylesheet" href="/assets/ams-light.css?v=ams-20261026-fullrebrand-final"/>
-<link rel="stylesheet" href="/branding/runtime.css"/><script src="/branding/runtime.js" defer></script><link rel="stylesheet" href="/assets/ams-panel.css?v=ams-20261026-fullrebrand-final"/><link rel="stylesheet" href="/assets/ams-unify.css?v=ams-20261026-unify1"/><script src="/assets/ams-cli-search.js?v=ams-20261026-fullrebrand-final" defer></script></head>
+<link rel="stylesheet" href="/branding/runtime.css"/><script src="/branding/runtime.js" defer></script><link rel="stylesheet" href="/assets/ams-panel.css?v=ams-20261026-fullrebrand-final"/><link rel="stylesheet" href="/assets/ams-unify.css?v=ams-20261026-unify1"/><script src="/assets/ams-cli-search.js?v=nexora-1" defer></script><link rel="stylesheet" href="/assets/nexora-theme.css?v=4"/></head>
 <body class="ams-light ams-panel">
 <aside class="sidebar" id="sidebar">
-  <div class="brand"><div class="logo"><img data-brand-logo src="/assets/ams-logo-square.png?v=ams-20261009" alt="AMS SMS"></div><div><h1 data-brand="name">AMS SMS</h1><small>Test Panel</small></div></div>
+  <div class="brand"><div class="logo"><img data-brand-logo src="/assets/ams-logo-square.png?v=nexora-1" alt="NEXORA TECHNOLOGY"></div><div><h1 data-brand="name">NEXORA TECHNOLOGY</h1><small>Test Panel</small></div></div>
   <div class="nav">
     <div class="sec">Main</div>
     <div class="item active" data-page="dashboard">▦ Dashboard</div>
@@ -107,7 +107,7 @@ th{font-size:12px;text-transform:uppercase;}
     </section>
   </main>
 </div>
-<script src="/api.js?v=ams-20261026-fullrebrand-final"></script>
+<script src="/api.js?v=nexora-1"></script>
 <script>
 API.guard('test');
 let ranges=[], testNumbers=[], selectedNumber='', pollTimer=null;

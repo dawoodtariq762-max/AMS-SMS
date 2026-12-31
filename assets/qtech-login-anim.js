@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AMS SMS — LOGIN DESIGN v2 "Clean Centered"
+   NEXORA TECHNOLOGY — LOGIN DESIGN v2 "Clean Centered"
    assets/qtech-login-anim.js
 
    Shared by login.html and the four portal logins. Only ADDS decoration and
@@ -46,7 +46,7 @@
   }
   function brandLabel() {
     try { if (window.QTECH_BRAND && window.QTECH_BRAND.panelName) return window.QTECH_BRAND.panelName; } catch (e) {}
-    return 'AMS SMS';
+    return 'NEXORA TECHNOLOGY';
   }
   function brandLogos() {
     var custom = brandLogoUrl();
