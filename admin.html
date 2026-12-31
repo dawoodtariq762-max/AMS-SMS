@@ -302,11 +302,11 @@ thead th{font-size:11.5px!important;letter-spacing:.25px!important;}
 <link rel="stylesheet" href="/assets/ams-ds.css?v=ams-20261026-fullrebrand-final"/>
   <link rel="stylesheet" href="/assets/ams-sidebar-unify.css?v=ams-20261026-fullrebrand-final"/>
 <script src="/assets/ams-ds.js?v=ams-20261026-fullrebrand-final" defer></script>
-<script src="/assets/dashboard-ui.js?v=ams-20261101-admin-report-fixes1"></script>
+<script src="/assets/dashboard-ui.js?v=ams-20261231"></script>
 
 <script src="/assets/number-copy.js?v=ams-20261026-fullrebrand-final"></script>
 <link rel="stylesheet" href="/assets/ams-motion.css?v=ams-20261026-fullrebrand-final"/><script src="/assets/ams-motion.js?v=ams-20261026-fullrebrand-final" defer></script>
-<link rel="stylesheet" href="/branding/runtime.css"/><script src="/branding/runtime.js" defer></script><link rel="stylesheet" href="/assets/ams-panel.css?v=ams-20261101-admin-report-fixes1"/><link rel="stylesheet" href="/assets/ams-unify.css?v=ams-20261026-unify2"/><script src="/assets/ams-cli-search.js?v=ams-20261026-fullrebrand-final" defer></script></head>
+<link rel="stylesheet" href="/branding/runtime.css"/><script src="/branding/runtime.js" defer></script><link rel="stylesheet" href="/assets/ams-panel.css?v=ams-20261231"/><link rel="stylesheet" href="/assets/ams-unify.css?v=ams-20261026-unify2"/><script src="/assets/ams-cli-search.js?v=ams-20261026-fullrebrand-final" defer></script></head>
 <body class="ams-light ams-panel ams-ui">
 <div class="layout">
   <!-- ================= SIDEBAR ================= -->
@@ -326,6 +326,7 @@ thead th{font-size:11.5px!important;letter-spacing:.25px!important;}
       <div class="nav-item" id="smsNumParent" onclick="toggleSub('smsNumSub','smsNumParent')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>SMS Module</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
       <div class="submenu" id="smsNumSub">
         <div class="sub-item" data-page="allocation"><span class="dot"></span> Range Allocation</div>
+        <div class="sub-item" data-page="smartAlloc"><span class="dot"></span> Bulk Allocation</div>
         <div class="sub-item" data-page="numbers"><span class="dot"></span> SMS Numbers</div>
         <div class="sub-item" data-page="failedSms"><span class="dot"></span> Failed SMS</div>
       </div>
@@ -401,6 +402,22 @@ thead th{font-size:11.5px!important;letter-spacing:.25px!important;}
 
 
       <!-- ========== RANGE ALLOCATION ========== -->
+      <!-- ========== BULK ALLOCATION (former Smart Divide) ========== -->
+      <section class="page" id="page-smartAlloc">
+        <div class="page-head"><div><h2>Bulk Allocation</h2><div class="breadcrumb"><b>SMS Module</b> › Bulk Allocation</div></div></div>
+        <div class="card" style="max-width:720px;padding:18px">
+    <div class="hint" style="margin-bottom:12px">Select multiple ranges and managers, then enter per-range quantity. Unallocated numbers will be split evenly across selected managers, based on availability.</div>
+    <div class="form-group"><label>Select Ranges <span class="req">*</span></label><div id="smRanges" style="max-height:130px;overflow-y:auto;background:var(--row);border:1px solid var(--border2);border-radius:9px;padding:10px"></div></div>
+    <div class="form-group"><label>Select Managers <span class="req">*</span></label><div id="smClients" style="max-height:130px;overflow-y:auto;background:var(--row);border:1px solid var(--border2);border-radius:9px;padding:10px"></div></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Numbers per Range <span class="req">*</span></label><input type="number" id="smQty" placeholder="e.g. 20"/></div>
+      <div class="form-group"><label>Payterm</label><select id="smPayterm"><option value="daily">Daily (1/1)</option><option value="weekly_7_1">Weekly (7/1)</option><option value="weekly_7_7">Weekly (7/7)</option><option value="monthly_30x45">Monthly (30/45)</option></select></div>
+    </div>
+    <div class="hint" id="smPreview"></div>
+          <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn btn-blue" onclick="runSmartDivide()">Distribute</button></div>
+        </div>
+      </section>
+
       <section class="page" id="page-allocation">
         <div class="page-head"><div><h2>Range Allocation</h2><div class="breadcrumb"><b>SMS Module</b> › Range Allocation</div></div></div>
         <div class="toolbar">
@@ -451,7 +468,6 @@ thead th{font-size:11.5px!important;letter-spacing:.25px!important;}
             <button type="button" class="ams-btn ams-amber" data-tip="Move to Test Panel" aria-label="Move to Test Panel" onclick="moveSelectedToTestPanel()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><line x1="10" y1="3" x2="10" y2="9"/><line x1="14" y1="3" x2="14" y2="9"/><path d="M10 9L4.6 18a2 2 0 0 0 1.7 3h11.4a2 2 0 0 0 1.7-3L14 9"/></svg></button>
             <button type="button" class="ams-btn danger" data-tip="Delete Filtered" aria-label="Delete Filtered" onclick="deleteCurrentFilteredNumbers()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/><line x1="23" y1="23" x2="17" y2="17"/><line x1="17" y1="23" x2="23" y2="17"/></svg></button>
             <button type="button" class="ams-btn danger" data-tip="Delete ALL Numbers" aria-label="Delete ALL Numbers" onclick="deleteAllNumbersFromDb()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="2" y1="2" x2="22" y2="22"/></svg></button>
-            <button type="button" class="ams-btn " data-tip="Smart Divide" aria-label="Smart Divide" onclick="openSmart()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg></button>
           </div>
         </div>
         <div class="toolbar">
@@ -725,21 +741,6 @@ thead th{font-size:11.5px!important;letter-spacing:.25px!important;}
   <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('rateModal')">Cancel</button><button class="btn btn-purple" onclick="saveRate()">Save Rate</button></div>
 </div></div>
 
-<!-- ============ SMART DIVIDE MODAL ============ -->
-<div class="modal-overlay" id="smartModal"><div class="modal" style="max-width:560px">
-  <div class="modal-head"><h3>Smart Bulk Allocation (Auto-Divide)</h3><button class="modal-close" onclick="closeModal('smartModal')">×</button></div>
-  <div class="modal-body">
-    <div class="hint" style="margin-bottom:12px">Select multiple ranges and clients, then enter per-range quantity. Unallocated numbers will be split evenly across selected clients, based on availability.</div>
-    <div class="form-group"><label>Select Ranges <span class="req">*</span></label><div id="smRanges" style="max-height:130px;overflow-y:auto;background:var(--row);border:1px solid var(--border2);border-radius:9px;padding:10px"></div></div>
-    <div class="form-group"><label>Select Managers <span class="req">*</span></label><div id="smClients" style="max-height:130px;overflow-y:auto;background:var(--row);border:1px solid var(--border2);border-radius:9px;padding:10px"></div></div>
-    <div class="form-grid">
-      <div class="form-group"><label>Numbers per Range <span class="req">*</span></label><input type="number" id="smQty" placeholder="e.g. 20"/></div>
-      <div class="form-group"><label>Payterm</label><select id="smPayterm"><option value="daily">Daily (1/1)</option><option value="weekly_7_1">Weekly (7/1)</option><option value="weekly_7_7">Weekly (7/7)</option><option value="monthly_30x45">Monthly (30/45)</option></select></div>
-    </div>
-    <div class="hint" id="smPreview"></div>
-  </div>
-  <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('smartModal')">Cancel</button><button class="btn btn-blue" onclick="runSmartDivide()">Distribute</button></div>
-</div></div>
 
 <!-- ============ ALLOCATE ALL NUMBERS MODAL ============ -->
 <div class="modal-overlay" id="allocAllModal"><div class="modal">
@@ -763,7 +764,7 @@ thead th{font-size:11.5px!important;letter-spacing:.25px!important;}
 /* auth guard — admin only */
 if(window.API){ API.guard('admin'); }
 window.AMS_PANEL_MODE='admin_ops';
-const ADMIN_ALLOWED_PAGES=new Set(['creditNotes','dashboard','allocation','numbers','managers','agents','clients','smsReport','cliSearch','smsDetail','clientStats','agentStats','managerStats','rangeStats','numberStats','providerSummary','test','payMgmt','chatAccounts','failedSms','apiManagement']);
+const ADMIN_ALLOWED_PAGES=new Set(['creditNotes','dashboard','allocation','numbers','managers','agents','clients','smsReport','cliSearch','smsDetail','clientStats','agentStats','managerStats','rangeStats','numberStats','providerSummary','test','payMgmt','chatAccounts','failedSms','apiManagement','smartAlloc']);
 function normalizePanelPage(id){ id=String(id||'dashboard'); return ADMIN_ALLOWED_PAGES.has(id)?id:'dashboard'; }
 function applyPanelSplitUi(){
   if(window.AMS_PANEL_MODE!=='admin_light') return;
@@ -1272,7 +1273,7 @@ async function openSmart(){
   // relabel the "Select Clients" label to Managers for admin
   const lbl=document.querySelector('#smartModal label'); // first label
   document.getElementById('smQty').value='';
-  document.getElementById('smartModal').classList.add('show');
+  
 }
 async function runSmartDivide(){
   const range_ids=[...document.querySelectorAll('.smR:checked')].map(c=>+c.value);
@@ -1283,7 +1284,7 @@ async function runSmartDivide(){
   if(!qty||qty<=0){alert('Enter per-range quantity.');return;}
   try{
     const r=await API.post('/numbers/smart-divide',{range_ids,target_ids,qty});
-    closeModal('smartModal');
+    openSmart();
     alert(`✅ Smart divide complete!\nTotal allocated: ${r.total}`);
     loadNumbers();
   }catch(e){ alert('❌ '+e.message); }
@@ -2095,6 +2096,7 @@ async function saveManualCliLimit(){
 /* =============== LIVE API OVERRIDES (no dummy data) =============== */
 function money(v){return '$ '+cleanDec(v);}
 async function loadDashboard(){
+  if(window.AMSDashboard && AMSDashboard.greet) AMSDashboard.greet();
   const d=await API.get('/dashboard').catch(e=>{window.AMSDashboardCore && AMSDashboardCore.error();throw e;});
   const spark=(d.daily7||[]).map(x=>x.count||0);
   /* AMS dashboard top (2026-10-24): same 4-card row as Agent/Manager.
@@ -2102,13 +2104,14 @@ async function loadDashboard(){
      (sms_records.payout_amount); Manager/Agent remain payment_ledger. */
   let _es=null; try{ _es=await API.get('/earnings-summary'); }catch(e){ console.warn('earnings-summary(cards)',e); }
   if(window.AMSDashboard && AMSDashboard.amsKpis){
-    AMSDashboard.amsKpis('amsKpis','amsDashMeta',d,_es,[((d.managers||0).toLocaleString())+' Managers',((d.agents||0).toLocaleString())+' Agents',((d.clients||0).toLocaleString())+' Clients',((d.numbers||0).toLocaleString())+' Numbers']);
+    AMSDashboard.amsKpis('amsKpis','amsDashMeta',d,_es,[((d.managers||0).toLocaleString())+' Managers',((d.agents||0).toLocaleString())+' Agents',((d.clients||0).toLocaleString())+' Clients',((d.numbers||0).toLocaleString())+' Numbers'],'admin');
     let _daily=null; try{ _daily=await API.get('/dashboard/daily?days=15'); }catch(e){ console.warn('dashboard/daily',e); }
     const _rows=(_daily&&_daily.rows)||null;
     AMSDashboard.amsVolume('amsVolume', _rows||d.daily7, _rows||((_es&&_es.daily7)||[]), _rows?_daily.sms_total:d.sms_7d, _rows?_daily.earning_total:(_es&&_es.earning_7d));
     AMSDashboard.amsRail('amsRail',[
       {label:'SMS Yesterday', value:d.sms_yesterday, icon:'volume'},
       {label:'Earnings This Week', value:_es&&_es.earning_week, money:true, icon:'money'},
+      {label:'Earnings This Month', value:_es&&_es.earning_month, money:true, icon:'money'},
       {label:'Total Agents', value:d.agents, icon:'clients'},
       {label:'Total Numbers', value:d.numbers, icon:'numbers'}
     ]);
@@ -3244,6 +3247,7 @@ function openSetChatPasswordModal(userId, username){
 async function loadAdminPageData(page){
   try{
     if(page==='dashboard') return loadDashboard();
+    if(page==='smartAlloc') return openSmart();
     /* FINAL POLISH 3C: rates must be loaded BEFORE the filter dropdowns are rendered,
        otherwise the Delete-by-Range (and Range/Provider) dropdowns are built from an
        empty list on the first open. refreshNumberDbTools() now only refreshes the

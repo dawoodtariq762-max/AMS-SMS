@@ -366,14 +366,32 @@
     }
   }
 
-  function amsKpis(kpiId, metaId, d, es, metaParts) {
+  /* Six dashboard cards: row 1 SMS counts, row 2 earnings / numbers / users. */
+  var AMS_SIXTH = { admin: ['MY MANAGERS', 'managers'], manager: ['MY AGENTS', 'agents'], agent: ['MY CLIENTS', 'clients'] };
+  function amsKpis(kpiId, metaId, d, es, metaParts, role) {
     if (!d) return;
-    amsKpiCustom(kpiId, metaId, [
-      { cls: 'ams-panel-blue', label: 'SMS TODAY', value: (d.sms_today == null ? '—' : count(d.sms_today)), sub: 'Received today' },
-      { cls: 'ams-panel-pink', label: 'SMS THIS WEEK', value: (d.sms_week == null ? '—' : count(d.sms_week)), sub: 'Received since Monday', info: 'Monday-start UK reporting week' },
-      { cls: 'ams-panel-green', label: 'EARNINGS TODAY', value: amsMoney(es && es.earning_daily), sub: 'Earned today' },
-      { cls: 'ams-panel-orange', label: 'EARNINGS THIS MONTH', value: amsMoney(es && es.earning_month), sub: 'Earned since the 1st', info: 'UK calendar month to date' }
-    ], metaParts);
+    const n = v => (v == null ? '—' : count(v));
+    const items = [
+      { cls: 'ams-panel-blue', label: 'SMS TODAY', value: n(d.sms_today), sub: 'Received today' },
+      { cls: 'ams-panel-pink', label: 'SMS THIS WEEK', value: n(d.sms_week), sub: 'Received since Monday', info: 'Monday-start UK reporting week' },
+      { cls: 'ams-panel-green', label: 'SMS THIS MONTH', value: n(d.sms_month), sub: 'Received since the 1st', info: 'UK calendar month to date' },
+      { cls: 'ams-panel-orange', label: 'EARNING TODAY', value: amsMoney(es && es.earning_daily), sub: 'Earned today' },
+      { cls: 'ams-panel-blue', label: 'MY NUMBERS', value: n(d.numbers), sub: 'Available to you' }
+    ];
+    const sixth = AMS_SIXTH[role];
+    if (sixth) items.push({ cls: 'ams-panel-pink', label: sixth[0], value: n(d[sixth[1]]), sub: 'In your account' });
+    amsKpiCustom(kpiId, metaId, items, metaParts);
+  }
+
+  /* "Good Morning, username" in the dashboard heading (browser local time). */
+  async function greet() {
+    const h2 = document.querySelector('#page-dashboard .page-head h2'); if (!h2) return;
+    const hour = new Date().getHours();
+    const hello = hour >= 5 && hour < 12 ? 'Good Morning' : hour >= 12 && hour < 17 ? 'Good Afternoon' : 'Good Evening';
+    try {
+      const me = await window.API.get('/me');
+      h2.textContent = me && me.username ? hello + ', ' + me.username : hello;
+    } catch (e) { h2.textContent = hello; }
   }
 
   function amsVolume(hostId, smsDaily, earnDaily, smsTotal, earnTotal, moneyLabel) {
@@ -474,5 +492,5 @@
     }).join('');
   }
 
-  window.AMSDashboard = Object.freeze({ kpiRow, statGroup, areaChart, money, amsKpis, amsKpiCustom, amsVolume, amsRail });
+  window.AMSDashboard = Object.freeze({ kpiRow, statGroup, areaChart, money, amsKpis, amsKpiCustom, greet, amsVolume, amsRail });
 })();
