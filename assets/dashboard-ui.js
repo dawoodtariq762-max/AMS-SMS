@@ -1,4 +1,4 @@
-/* AMS SMS dashboard presentation helpers.
+/* NEXORA TECHNOLOGY dashboard presentation helpers.
  *
  * Presentation only: no writes, no storage, no auth change, no financial
  * calculation. Every value comes from an existing role-scoped GET response
@@ -198,7 +198,7 @@
 })();
 
 /* =========================================================================
- * AMSDashboard — AMS SMS dashboard components (reference-style design).
+ * AMSDashboard — NEXORA TECHNOLOGY dashboard components (reference-style design).
  *
  * Presentation only: no writes, no storage, no auth change, no financial
  * calculation. Every value comes from an existing role-scoped GET response
@@ -336,7 +336,7 @@
     });
   }
 
-  /* ================= AMS SMS · AMS-style dashboard (added 2026-10-24) =================
+  /* ================= NEXORA TECHNOLOGY · AMS-style dashboard (added 2026-10-24) =================
    * Presentation only, same rule as the rest of this file: every value is taken
    * verbatim from /api/dashboard (sms_daily_stats) or /api/earnings-summary
    * (payment_ledger). Nothing is recalculated, re-labelled or defaulted to 0 —
@@ -355,7 +355,8 @@
     const host = document.getElementById(kpiId); if (!host) return;
     host.className = 'ams-panel-kpis';
     host.innerHTML = (items || []).map(function (it) {
-      return '<div class="ams-panel-kpi ' + esc(it.cls || 'ams-panel-blue') + '"><p class="ams-panel-kpi-label">' + esc(it.label) + '</p>' +
+      const key = /EARNING|PAYOUT/.test(it.label) ? 'money' : /NUMBERS/.test(it.label) ? 'numbers' : /^MY /.test(it.label) ? 'clients' : 'volume';
+      return '<div class="ams-panel-kpi ' + esc(it.cls || 'ams-panel-blue') + '"><span class="nx-ico">' + svg(key) + '</span><p class="ams-panel-kpi-label">' + esc(it.label) + '</p>' +
         '<p class="ams-panel-kpi-value">' + esc(it.value) + '</p><p class="ams-panel-kpi-sub">' + esc(it.sub || '') + '</p>' +
         (it.info ? '<span title="' + esc(it.info) + '">' + amsInfo + '</span>' : '') + '</div>';
     }).join('');
@@ -390,7 +391,11 @@
     const hello = hour >= 5 && hour < 12 ? 'Good Morning' : hour >= 12 && hour < 17 ? 'Good Afternoon' : 'Good Evening';
     try {
       const me = await window.API.get('/me');
-      h2.textContent = me && me.username ? hello + ', ' + me.username : hello;
+      h2.textContent = hello;
+      if (me && me.username) {
+        const who = document.createElement('span'); who.className = 'nx-who'; who.textContent = me.username;
+        h2.append(', ', who);
+      }
     } catch (e) { h2.textContent = hello; }
   }
 

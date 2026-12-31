@@ -1,0 +1,124 @@
+/* NEXORA TECHNOLOGY theme — soft (neumorphic) surfaces with an emerald accent.
+   Presentation only; loaded last. Applies to light mode; dark mode is left as it was. */
+:root{
+  --nx-bg:#e9edec; --nx-ink:#1c2623; --nx-muted:#6b7a75; --nx-brand:#0f8a66; --nx-brand-d:#0a6b50;
+  --nx-line:#d8dedc;
+  --nx-raise:7px 7px 16px #cdd3d1, -7px -7px 16px #ffffff;
+  --nx-raise-sm:3px 3px 8px #cdd3d1, -3px -3px 8px #ffffff;
+  --nx-inset:inset 3px 3px 7px #cfd5d3, inset -3px -3px 7px #ffffff;
+  --nx-grad:linear-gradient(135deg,#16a37c,#0b7a5b);
+}
+html body.ams-light{
+  --u-bg:var(--nx-bg); --u-surface:var(--nx-bg); --u-surface-2:#eef2f1; --u-soft:#e2e8e6;
+  --u-line:var(--nx-line); --u-line-2:#c6cfcc; --u-ink:var(--nx-ink); --u-muted:var(--nx-muted);
+  --u-brand:var(--nx-brand); --u-brand-d:var(--nx-brand-d); --u-brand-soft:#dcefe8;
+  --u-info:var(--nx-brand); --u-info-bg:#dcefe8; --u-info-bd:#b4dccd; --u-info-tx:var(--nx-brand-d);
+  --u-side:var(--nx-bg); --u-side-2:#eef2f1; --u-side-hover:#e2e8e6; --u-side-line:var(--nx-line);
+  --accent:var(--nx-brand); --accent2:var(--nx-brand-d); --blue:var(--nx-brand);
+  --bg:var(--nx-bg); --bg2:var(--nx-bg); --row:#eef2f1; --border:var(--nx-line); --border2:var(--nx-line);
+  --ams-panel-border:var(--nx-line); --ams-metric-accent:var(--nx-brand);
+}
+html body.ams-panel.ams-light.ams-ui,html body.gx-login{
+  background:var(--br-general-content-bg,var(--nx-bg))!important; color:var(--nx-ink);
+  font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif!important;
+}
+html body.ams-panel.ams-light.ams-ui :is(.main,.content,.page){background:transparent!important}
+html body.ams-panel.ams-light.ams-ui .page-head{border:0!important}
+html body.ams-panel.ams-light.ams-ui .page-head h2{font-size:28px!important;font-weight:800!important;letter-spacing:-.4px;color:var(--nx-ink)!important}
+html body.ams-panel.ams-light.ams-ui .page-head h2 .nx-who{color:var(--nx-brand)}
+html body.ams-panel.ams-light.ams-ui .breadcrumb::after,html body.ams-panel.ams-light.ams-ui .breadcrumb b::after{background:var(--nx-brand)!important}
+
+/* header */
+html body.ams-panel.ams-light.ams-ui :is(.topbar,.appbar-top){background:var(--nx-bg)!important;border:0!important;box-shadow:0 6px 14px rgba(120,135,130,.14)!important}
+html body.ams-panel.ams-light.ams-ui .topbar::after,html body.ams-panel.ams-light.ams-ui .topbar::before{display:none!important}
+html body.ams-panel.ams-light.ams-ui :is(.tb-btn,.hamburger,.tb-date,.clock){background:var(--nx-bg)!important;border:0!important;box-shadow:var(--nx-raise-sm)!important;border-radius:12px!important;color:var(--nx-brand)!important}
+
+/* sidebar */
+html body.ams-panel.ams-ui.ams-light :is(.sidebar,.rail,.appbar){background:var(--nx-bg)!important;border:0!important;box-shadow:8px 0 20px rgba(120,135,130,.14)}
+html body.ams-panel.ams-ui.ams-light :is(.rail>.logo,.sidebar .logo,.sb-logo,img.ams-sms-logo-img){background:transparent!important}
+html body.ams-panel.ams-ui.ams-light :is(.sidebar,.rail,.appbar) :is(.nav-item,.sub-item,.ritem,.rsubitem,.tab,.navtab,.dropitem){border-radius:14px!important;color:var(--nx-ink)!important;background:transparent!important;border:0!important;box-shadow:none!important;font-weight:600}
+html body.ams-panel.ams-ui.ams-light :is(.sidebar,.rail,.appbar) :is(.nav-item,.ritem,.tab,.navtab)>svg{box-sizing:content-box;padding:8px;border-radius:11px;box-shadow:var(--nx-raise-sm);color:var(--nx-brand);width:17px!important;height:17px!important}
+html body.ams-panel.ams-ui.ams-light :is(.sidebar,.rail,.appbar) :is(.nav-item,.sub-item,.ritem,.rsubitem,.tab,.navtab,.dropitem).active{box-shadow:var(--nx-inset)!important;color:var(--nx-brand)!important}
+html body.ams-panel.ams-ui.ams-light :is(.sidebar,.rail) :is(.active)::before{display:none!important}
+html body.ams-panel.ams-ui.ams-light .dropmenu{background:var(--nx-bg)!important}
+
+/* cards, tables, popups */
+html body.ams-panel.ams-light.ams-ui :is(.card,.table-wrap,.toolbar,.ams-ui-chart-card,.ams-ui-wcard,.ams-panel-chart-card,.stat-card){background:var(--nx-bg)!important;border:0!important;border-radius:22px!important;box-shadow:var(--nx-raise)!important}
+html body.ams-panel.ams-light.ams-ui .table-wrap .table-wrap{box-shadow:var(--nx-inset)!important;border-radius:16px!important}
+html body.ams-panel.ams-light.ams-ui table thead th{background:transparent!important;color:var(--nx-muted)!important;font-size:11px!important;letter-spacing:1.2px;text-transform:uppercase}
+html body.ams-panel.ams-light.ams-ui table tbody tr:nth-child(odd) td{background:#f1f4f3!important}
+html body.ams-panel.ams-light.ams-ui .modal{background:var(--nx-bg)!important;border:0!important;border-radius:22px!important}
+
+/* buttons and fields */
+html body.ams-light.ams-ui :is(.btn-blue,.btn-purple,.btn-teal,.btn-primary){background:var(--nx-grad)!important;border:0!important;color:#fff!important;border-radius:14px!important;box-shadow:var(--nx-raise-sm)!important}
+html body.ams-light.ams-ui :is(.btn-ghost,.ams-btn,.pagination button){background:var(--nx-bg)!important;border:0!important;border-radius:12px!important;box-shadow:var(--nx-raise-sm)!important;color:var(--nx-brand)!important}
+html body.ams-light.ams-ui .pagination button.active{box-shadow:var(--nx-inset)!important}
+html body.ams-light.ams-ui :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){background:var(--nx-bg)!important;border:0!important;border-radius:12px!important;box-shadow:var(--nx-inset)!important;color:var(--nx-ink)}
+html body.ams-light.ams-ui :is(input,select,textarea,button,a):focus-visible{outline:2px solid var(--nx-brand)!important;outline-offset:2px}
+html body.ams-light.ams-ui input[type=checkbox]{accent-color:var(--nx-brand)}
+
+/* dashboard stat cards: icon tile + label + value */
+html body.ams-panel.ams-light .ams-panel-kpi{display:grid;grid-template-columns:54px 1fr;column-gap:18px;align-items:center;align-content:center;min-height:118px;padding:22px 24px;border-radius:24px;background:var(--nx-bg)!important;box-shadow:var(--nx-raise);color:var(--nx-ink)}
+html body.ams-panel.ams-light .ams-panel-kpi .nx-ico{grid-row:1/4;width:54px;height:54px;border-radius:16px;display:flex;align-items:center;justify-content:center;box-shadow:var(--nx-raise-sm);color:var(--nx-brand)}
+html body.ams-panel.ams-light .ams-panel-kpi .nx-ico svg{width:24px;height:24px}
+html body.ams-panel.ams-light .ams-panel-kpi.ams-panel-blue .nx-ico{color:#2f5fd0}
+html body.ams-panel.ams-light .ams-panel-kpi.ams-panel-pink .nx-ico{color:#b8336a}
+html body.ams-panel.ams-light .ams-panel-kpi.ams-panel-orange .nx-ico{color:#c27815}
+html body.ams-panel.ams-light .ams-panel-kpi-label{grid-column:2;margin:0;font-size:11px;font-weight:700;letter-spacing:1.6px;color:var(--nx-muted)}
+html body.ams-panel.ams-light .ams-panel-kpi-value{grid-column:2;margin:4px 0;font-size:30px;font-weight:800;color:var(--nx-ink)}
+html body.ams-panel.ams-light .ams-panel-kpi-sub{grid-column:2;margin:0;font-size:12.5px;color:var(--nx-muted)}
+html body.ams-panel.ams-light .ams-panel-kpi .ams-panel-info{color:var(--nx-muted)}
+html body.ams-panel.ams-light .ams-panel-rail-icon{background:var(--nx-bg);border:0;box-shadow:var(--nx-raise-sm);color:var(--nx-brand)}
+html body.ams-panel.ams-light .ams-panel-rail-txt strong{color:var(--nx-ink)}
+html body.ams-panel.ams-light .ams-panel-rail-txt small{color:var(--nx-muted)}
+html body.ams-panel.ams-light .ams-panel-meta{background:var(--nx-bg);border:0;box-shadow:var(--nx-raise-sm)}
+html body.ams-panel.ams-light .ams-panel-dot{background:var(--nx-brand)}
+html body.ams-panel.ams-light .ams-ui-group-title{letter-spacing:2px;color:var(--nx-muted)}
+html body.ams-panel.ams-light .ams-metric-report-link{color:var(--nx-brand)}
+html body.ams-panel.ams-light .ams-panel-plot-bg{fill:#e3e8e6}
+
+/* login */
+html body.gx-login :is(.shell,.card,form){border-color:transparent}
+html body.gx-login .shell{background:var(--nx-bg)!important;border-radius:32px!important;box-shadow:var(--nx-raise)!important}
+html body.gx-login input:not([type=checkbox]){background:var(--nx-bg)!important;border:0!important;box-shadow:var(--nx-inset)!important;border-radius:14px!important;color:var(--nx-ink)!important}
+html body.gx-login button[type=submit]{background:var(--nx-grad)!important;border:0!important;border-radius:16px!important;color:#fff!important;box-shadow:var(--nx-raise-sm)!important}
+html body.gx-login a{color:var(--nx-brand)}
+
+@media(max-width:520px){
+  html body.ams-panel.ams-light.ams-ui .page-head h2{font-size:22px!important}
+  html body.ams-panel.ams-light .ams-panel-kpi{min-height:100px;padding:18px}
+}
+
+/* accents that older sheets hard-code in blue */
+html body.ams-panel.ams-light.ams-ui .page-head h2 .nx-who{color:var(--nx-brand)!important}
+html body.ams-light.ams-ui :is(.ams-btn.ams-blue,button.ams-btn.ams-blue){background:var(--nx-grad)!important;color:#fff!important}
+html body.ams-light.ams-ui :is(.ams-btn.ams-green){background:var(--nx-grad)!important;color:#fff!important}
+html body.ams-light.ams-ui .ams-btn.ams-red{background:#d63649!important;color:#fff!important}
+html body.ams-light.ams-ui .ams-btn.ams-amber{background:#c27815!important;color:#fff!important}
+html body.ams-light.ams-ui :is(.topbar,.appbar-top) :is(button,.tb-btn,.av,a.tb-btn){color:var(--nx-brand)!important}
+html body.ams-panel.ams-light.ams-ui .appbar-top{background-image:none!important}
+html body.ams-panel.ams-light.ams-ui :is(.table-controls,.tc-left,.tc-right){background:transparent!important}
+html body.ams-panel.ams-light.ams-ui .table-wrap:has(>.table-controls){background:var(--nx-bg)!important}
+html body.ams-panel.ams-light.ams-ui :is(.rail>.logo,.sidebar .logo,.sb-logo,.appbar .logo) img{background:transparent!important;box-shadow:none!important}
+html body.ams-panel.ams-light.ams-ui :is(.rail>.logo,.appbar .logo){background:transparent!important;box-shadow:none!important}
+html body.ams-panel.ams-light rect.ams-panel-bar[fill="#0066ff"],html body.ams-panel.ams-light .ams-panel-swatch-blue{fill:var(--nx-brand);background:var(--nx-brand)}
+html body.ams-panel.ams-light text[fill="#0066ff"]{fill:var(--nx-brand)}
+
+/* login (higher specificity than qtech-login-anim.css) */
+html body.gx-light.gx-login,html.qtech-anim-on body.gx-light.gx-login,html.qtech-anim-off body.gx-light.gx-login{background:var(--nx-bg)!important}
+html body.gx-light.gx-login::before,html body.gx-light.gx-login::after,html body.gx-light.gx-login .qtech-login-bg{display:none!important}
+html body.gx-light.gx-login .shell{background:var(--nx-bg)!important;border:0!important;box-shadow:12px 12px 30px #c8cfcd,-12px -12px 30px #fff!important}
+html body.gx-light.gx-login .brand img{height:auto!important;max-height:130px!important;width:auto!important;max-width:220px!important}
+html body.gx-light.gx-login .eyebrow,html body.gx-light.gx-login .row-between a{color:var(--nx-brand)!important}
+html body.gx-light.gx-login .shell input:not([type=checkbox]){background:var(--nx-bg)!important;border:0!important;box-shadow:var(--nx-inset)!important}
+html body.gx-light.gx-login .captcha-box{background:var(--nx-bg)!important;border:0!important;box-shadow:var(--nx-raise-sm)!important}
+html body.gx-light.gx-login :is(.refresh-btn,.refresh-btn:hover){background:var(--nx-brand)!important}
+html body.gx-light.gx-login .toggle-pass,html body.gx-light.gx-login .ams-test-pill{background:var(--nx-bg)!important;color:var(--nx-brand)!important;box-shadow:var(--nx-raise-sm)!important;border:0!important}
+html body.gx-light:is(.gx-login,.gx-portal-login) :is(.shell,.card) form :is(.btn,button:not([type=button])){background:var(--nx-grad)!important;box-shadow:var(--nx-raise-sm)!important}
+html body.gx-light.gx-login input[type=checkbox]{accent-color:var(--nx-brand)}
+html body.gx-light.gx-login .login-anim-toggle{background:var(--nx-bg)!important;color:var(--nx-ink)!important;border:0!important;box-shadow:var(--nx-raise-sm)!important}
+html body.gx-light.gx-login .login-anim-toggle span{color:var(--nx-ink)}
+
+/* older sheets force blue buttons with longer selectors */
+html body.ams-light.ams-ui{--ds-brand:#0f8a66;--ds-brand-d:#0a6b50;--ams-panel-blue:#0f8a66}
+html body.ams-panel.ams-ui.ams-light :is(.exp-btns .ams-btn,.ams-btn.ams-blue,.btn.btn-blue,.btn-blue){background:var(--nx-grad)!important;border-color:transparent!important;color:#fff!important;border-radius:12px!important}

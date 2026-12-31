@@ -112,7 +112,7 @@
       b.setAttribute('aria-pressed', on?'true':'false');
     });
     const lbl=document.getElementById('msThemeLabel');
-    if(lbl) lbl.textContent = 'Appearance: '+(dark?'Dark':'Light')+' \u00b7 AMS SMS';
+    if(lbl) lbl.textContent = 'Appearance: '+(dark?'Dark':'Light')+' \u00b7 NEXORA TECHNOLOGY';
     /* FINAL POLISH 2B: every theme control in the page (the top-nav sun/moon toggle,
        any [data-theme-btn]) repaints from this one event, so the switch is instant and
        stays in sync no matter who triggered it (toggle, settings panel, stored value). */
@@ -127,7 +127,7 @@
     panel.id='msSettingsPanel'; panel.className='ms-notif-panel'; panel.style.top='68px';
     panel.innerHTML=`<div class="ms-notif-head"><b>Panel Settings</b><div class="ms-notif-actions"><button id="msCloseSettings">×</button></div></div>
       <div class="ms-notif-list" style="padding:14px 16px">
-        <div class="ms-switch" id="msThemeLabel">Appearance: Light · AMS SMS</div>
+        <div class="ms-switch" id="msThemeLabel">Appearance: Light · NEXORA TECHNOLOGY</div>
         <div class="ms-theme-row" role="group" aria-label="Appearance">
           <button type="button" class="ms-theme-btn" data-theme-btn="light">Light</button>
           <button type="button" class="ms-theme-btn" data-theme-btn="dark">Dark</button>
@@ -145,7 +145,7 @@
     if(document.getElementById('msThemeCss')) return;
     const st=document.createElement('style');st.id='msThemeCss';
     st.textContent=`
-      /* AMS SMS runtime motion and widgets; palette in ams.css. */
+      /* NEXORA TECHNOLOGY runtime motion and widgets; palette in ams.css. */
       .page.active{animation:msPageFade .24s cubic-bezier(.22,.9,.3,1) both}.card,.table-wrap,.toolbar,.stat-card{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background-color .18s ease}button,.btn,.tb-btn,.nav-item,.sub-item,.tab,.ritem,.rsubitem,.navtab,.dropitem{transition:transform .14s ease,box-shadow .14s ease,background-color .14s ease,color .14s ease,opacity .14s ease}button:active,.btn:active{transform:translateY(1px) scale(.99)}tbody tr{transition:background-color .14s ease}@keyframes msPageFade{from{opacity:.55;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
       .ms-progress{position:fixed;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#007acc,#6db9df,#0054b8);z-index:20000;transform-origin:left;animation:msProgress .7s ease both}.ms-working{box-shadow:0 0 0 4px rgba(0,122,204,.20)!important;filter:brightness(1.04)}@keyframes msProgress{0%{transform:scaleX(0)}70%{transform:scaleX(.82)}100%{transform:scaleX(1);opacity:0}}
       .ms-toast{position:fixed;right:22px;bottom:22px;background:linear-gradient(96deg,#eef8ff,#ffffff);border:1px solid rgba(0,122,204,.34);color:#333;border-radius:12px;padding:11px 14px;font-weight:700;font-size:13px;box-shadow:0 20px 50px rgba(0,70,110,.14);z-index:20001;opacity:0;transform:translateY(8px);animation:msToast .95s ease both}@keyframes msToast{15%,80%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(8px)}}
@@ -965,13 +965,13 @@
   const AMS_LEGAL_HTML = ''
     + '<div class="ams-ui-legal-card" role="document">'
     +   '<div class="ams-ui-legal-head">'
-    +     '<div class="ams-ui-legal-eyebrow">AMS SMS</div>'
+    +     '<div class="ams-ui-legal-eyebrow">NEXORA TECHNOLOGY</div>'
     +     '<h2 class="ams-ui-legal-title" id="amsLegalTitle">Terms and Conditions</h2>'
     +   '</div>'
     +   '<div class="ams-ui-legal-body">'
-    +     '<p><b>About this panel.</b> AMS SMS provides SMS numbers, messaging, allocation and reporting services to authorized users.</p>'
+    +     '<p><b>About this panel.</b> NEXORA TECHNOLOGY provides SMS numbers, messaging, allocation and reporting services to authorized users.</p>'
     +     '<p><b>Your responsibility.</b> By continuing you confirm that you will use these services only for lawful and legitimate purposes, and that you will comply with the laws that apply to you and the rules of the services you use.</p>'
-    +     '<p><b>You must not use AMS SMS numbers or messages for:</b></p>'
+    +     '<p><b>You must not use NEXORA TECHNOLOGY numbers or messages for:</b></p>'
     +     '<ul>'
     +       '<li>fake accounts, fraud or scams;</li>'
     +       '<li>spam or unsolicited bulk messaging;</li>'
