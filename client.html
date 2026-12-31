@@ -306,12 +306,12 @@ html body.ams-panel:is(.ams-light,.ams-dark) .tb1 .tb-btn{flex:0 0 auto!importan
 <link rel="stylesheet" href="/assets/ams-chrome.css?v=ams-20261027-three-fixes1"/>
 <link rel="stylesheet" href="/assets/ams-ds.css?v=ams-20261026-fullrebrand-final"/>
 <script src="/assets/ams-ds.js?v=ams-20261026-fullrebrand-final" defer></script>
-<script src="/assets/dashboard-ui.js?v=ams-20261026-fullrebrand-final"></script>
+<script src="/assets/dashboard-ui.js?v=ams-20261231"></script>
 
 <script src="/assets/number-copy.js?v=ams-20261026-fullrebrand-final"></script>
 <link rel="stylesheet" href="/assets/ams-sidebar-unify.css?v=ams-20261026-fullrebrand-final"/>
 <link rel="stylesheet" href="/assets/ams-motion.css?v=ams-20261026-fullrebrand-final"/><script src="/assets/ams-motion.js?v=ams-20261026-fullrebrand-final" defer></script>
-<link rel="stylesheet" href="/branding/runtime.css"/><script src="/branding/runtime.js" defer></script><link rel="stylesheet" href="/assets/ams-panel.css?v=ams-20261026-fullrebrand-final"/><link rel="stylesheet" href="/assets/ams-unify.css?v=ams-20261026-unify2"/></head>
+<link rel="stylesheet" href="/branding/runtime.css"/><script src="/branding/runtime.js" defer></script><link rel="stylesheet" href="/assets/ams-panel.css?v=ams-20261231"/><link rel="stylesheet" href="/assets/ams-unify.css?v=ams-20261026-unify2"/></head>
 <body class="ams-light ams-panel ams-ui">
 <div class="layout">
   <!-- SIDEBAR -->
@@ -656,6 +656,7 @@ function sumPay(rows){return (rows||[]).reduce((a,r)=>decAdd(a,r.pay||r.payout_a
 function money(v){return '$ '+cleanDec(v);}
 async function loadProfile(){try{const me=await API.get('/me');CLIENT=me.name||me.username||CLIENT;document.querySelectorAll('.nm').forEach(e=>e.textContent=CLIENT);document.querySelectorAll('.av').forEach(e=>e.textContent=(CLIENT[0]||'C').toUpperCase());}catch(e){}}
 async function loadDashboard(){
+  if(window.AMSDashboard && AMSDashboard.greet) AMSDashboard.greet();
   const d=await API.get('/dashboard').catch(e=>{window.AMSDashboardCore && AMSDashboardCore.error();throw e;});
   const spark=(d.daily7||[]).map(x=>x.count||0);
   /* AMS dashboard top (2026-10-24, client scope): SMS counts from
@@ -668,8 +669,9 @@ async function loadDashboard(){
     AMSDashboard.amsKpiCustom('amsKpis','amsDashMeta',[
       {cls:'ams-panel-blue', label:'SMS TODAY', value:_fmtN(d.sms_today), sub:'Received today'},
       {cls:'ams-panel-pink', label:'SMS THIS WEEK', value:_fmtN(d.sms_week), sub:'Received since Monday', info:'Monday-start UK reporting week'},
-      {cls:'ams-panel-green', label:'PAYOUT TODAY', value:_fmtM(d.payout_today), sub:'Earned today'},
-      {cls:'ams-panel-orange', label:'PAYOUT THIS MONTH', value:_fmtM(d.payout_month), sub:'Earned since the 1st', info:'UK calendar month to date'}
+      {cls:'ams-panel-green', label:'SMS THIS MONTH', value:_fmtN(d.sms_month), sub:'Received since the 1st'},
+      {cls:'ams-panel-orange', label:'EARNING TODAY', value:_fmtM(d.payout_today), sub:'Earned today'},
+      {cls:'ams-panel-blue', label:'MY NUMBERS', value:_fmtN(d.numbers), sub:'Available to you'}
     ],[_fmtN(d.numbers)+' Numbers']);
     let _daily=null; try{ _daily=await API.get('/dashboard/daily?days=15'); }catch(e){ console.warn('dashboard/daily',e); }
     const _rows=(_daily&&_daily.rows)||null;
@@ -677,6 +679,7 @@ async function loadDashboard(){
     AMSDashboard.amsRail('amsRail',[
       {label:'SMS Yesterday', value:d.sms_yesterday, icon:'volume'},
       {label:'Payout This Week', value:d.payout_week, money:true, icon:'money'},
+      {label:'Payout This Month', value:d.payout_month, money:true, icon:'money'},
       {label:'My Numbers', value:d.numbers, icon:'numbers'}
     ]);
   }
