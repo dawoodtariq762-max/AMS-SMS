@@ -1,28 +1,10 @@
 /**
- * Backup service for AMS SMS — BUSINESS DATA BACKUP.
+ * Backup service façade used by backend/server.js and the panel.
  * ---------------------------------------------------------------------------
- * This module is the stable façade used by backend/server.js and the panel:
- * its public functions keep their previous names and result shapes.
- *
- * What changed (and why):
- *   - createBackup() no longer copies the whole live database. It builds a
- *     small, self-contained business database (accounts, SMS history, range
- *     names, payment ledger, payment requests) via backend/businessBackup.js.
- *     On a database with millions of inventory numbers this is a tiny fraction
- *     of the size, which is what the retention window is now sized for.
- *   - Retention is 5 CALENDAR months (BACKUP_RETENTION_MONTHS), not a number of
- *     days. BACKUP_RETENTION_DAYS is ignored on purpose: it must not be able to
- *     shorten the approved retention window.
- *   - Backups are written to "<name>.sqlite.partial", validated (integrity +
- *     row counts + version marker), fsynced and only then renamed into place.
- *   - A business backup is NOT a full database image, so restoreBackup()
- *     refuses to overwrite the live database with one. It is verified instead
- *     by restore-testing it into an isolated temporary database.
- *   - Legacy full backups (created before this change) are still listed,
- *     downloadable, restorable and pruned by the same retention rule.
- *
- * Logging: file names, sizes and row counts only. No hashes, SMS content or
- * credentials are ever written to the log.
+ * createBackup() writes an SMS CDR backup only (date, CLI, message, payout) of
+ * the last 5 months; files older than 30 hours are deleted automatically.
+ * See backend/businessBackup.js. Such a backup cannot replace the live
+ * database; only older full database images can be restored.
  */
 const fs = require('fs');
 const path = require('path');
@@ -106,8 +88,8 @@ function restoreBackup(db, fileName) {
 
   if (kind === 'business') {
     const e = new Error(
-      'This is a business-data backup (accounts, SMS, payments only). It cannot replace the live database ' +
-      'because the excluded tables (inventory, providers, chat, credentials, settings) are not inside it. ' +
+      'This is an SMS CDR backup (date, CLI, message, payout only). It cannot replace the live database ' +
+      'because accounts, numbers, ranges and settings are not inside it. ' +
       'Use "Restore test" to verify it in an isolated temporary database instead.'
     );
     e.status = 409;
@@ -153,8 +135,7 @@ function startAutomaticBackups(db, logger = console) {
   const ms = hours * 60 * 60 * 1000;
 
   if (process.env.BACKUP_RETENTION_DAYS) {
-    logger.log('• Note: BACKUP_RETENTION_DAYS is ignored — retention is ' +
-      business.retentionMonths() + ' calendar months (BACKUP_RETENTION_MONTHS)');
+    logger.log('• Note: BACKUP_RETENTION_DAYS is ignored — use BACKUP_KEEP_HOURS and BACKUP_RETENTION_MONTHS');
   }
 
   const run = (reason, label) => {
@@ -175,7 +156,7 @@ function startAutomaticBackups(db, logger = console) {
   if (timer.unref) timer.unref();
   const info = business.retentionInfo();
   logger.log(`• Automatic business backups enabled: every ${hours} hour(s), dir: ${getBackupDir(db)}, ` +
-    `retention: ${info.months} calendar months (cutoff ${info.cutoff.slice(0, 10)})`);
+    `SMS data of last ${info.months} months, files kept ${info.keep_hours} hours`);
   return timer;
 }
 
