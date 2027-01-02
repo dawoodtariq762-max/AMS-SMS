@@ -25,7 +25,11 @@
     if (unlock) opt.headers['X-Chat-Unlock-Token'] = unlock;
     if (body !== undefined) opt.body = JSON.stringify(body);
     const r = await fetch('/api' + path, opt);
-    if (r.status === 401) { clearAuthStorage(); location.href = '/panel-login'; throw new Error('Session expired'); }
+    if (r.status === 401) {
+      /* AMSSession shows the notice / redirects; never resolve, so no page adds its own alert. */
+      if (window.AMSSession) { AMSSession.rejected(); return new Promise(()=>{}); }
+      clearAuthStorage(); location.href = '/panel-login'; throw new Error('Session expired');
+    }
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
     return data;
@@ -39,7 +43,11 @@
     const unlock = sessionStorage.getItem('ams_chat_unlock_token') || localStorage.getItem('ams_chat_unlock_token');
     if (unlock) opt.headers['X-Chat-Unlock-Token'] = unlock;
     const r = await fetch('/api' + path, opt);
-    if (r.status === 401) { clearAuthStorage(); location.href = '/panel-login'; throw new Error('Session expired'); }
+    if (r.status === 401) {
+      /* AMSSession shows the notice / redirects; never resolve, so no page adds its own alert. */
+      if (window.AMSSession) { AMSSession.rejected(); return new Promise(()=>{}); }
+      clearAuthStorage(); location.href = '/panel-login'; throw new Error('Session expired');
+    }
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
     return data;
@@ -620,27 +628,6 @@
       else { const def=defaultPageForCurrentPanel(); try{ history.pushState({msPanel:true,page:def},'',location.pathname); }catch(_){} activatePageFromHistory(def); }
     });
   }
-  function initIdleLogout(){
-    if(!TOKEN() || location.pathname.includes('login')) return;
-    const maxIdleMs = parseInt(localStorage.getItem('ams_idle_timeout_ms') || String(7*60*1000), 10);
-    let timer=null;
-    const stamp=()=>sessionStorage.setItem('ams_last_activity', String(Date.now()));
-    const expired=()=>Date.now() - parseInt(sessionStorage.getItem('ams_last_activity') || String(Date.now()), 10) > maxIdleMs;
-    const doLogout=()=>{ try{alert('Session expired due to inactivity. Please login again.');}catch(e){} API.logout(); };
-    const check=()=>{ if(expired()) return doLogout(); clearTimeout(timer); timer=setTimeout(check, Math.min(maxIdleMs, 60000)); };
-    const reset=()=>{ stamp(); clearTimeout(timer); timer=setTimeout(check, Math.min(maxIdleMs, 60000)); };
-    // PERF: mousemove/scroll fire hundreds of times per second. Un-throttled this ran
-    // a sessionStorage write + clearTimeout + setTimeout on EVERY event, the main
-    // cause of "mouse interactions are not smooth". Throttle to 1s; idle detection
-    // only needs second-level accuracy (the timeout itself is 7 minutes).
-    let lastReset=0;
-    const resetThrottled=()=>{ const n=Date.now(); if(n-lastReset<1000) return; lastReset=n; reset(); };
-    ['click','keydown','touchstart','pointerdown'].forEach(ev=>document.addEventListener(ev, reset, {passive:true}));
-    ['mousemove','scroll'].forEach(ev=>document.addEventListener(ev, resetThrottled, {passive:true}));
-    ['focus','pageshow','visibilitychange'].forEach(ev=>window.addEventListener(ev, check));
-    reset();
-  }
-
   function dbDateToUtcDate(value){
     const s=String(value||'').trim();
     const m=s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2})?\:?(\d{2})?(?::(\d{2}))?/);
@@ -1069,6 +1056,6 @@
     const mo=new MutationObserver(muts=>{ clearTimeout(window.__msLenOptTimer); window.__msLenOptTimer=setTimeout(()=>muts.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1){ enhancePageSizeOptions(n); removePdfPrintButtons(n); } })),120); });
     mo.observe(document.body,{childList:true,subtree:true});
   }
-  document.addEventListener('DOMContentLoaded', ()=>{ initExportButtons(); initActionFeedback(); initPanelHistory(); initIdleLogout(); initTopbarControls(); initRoutePersistence(); initTimeLocalization(); initLengthSelectObserver(); });
+  document.addEventListener('DOMContentLoaded', ()=>{ initExportButtons(); initActionFeedback(); initPanelHistory();initTopbarControls(); initRoutePersistence(); initTimeLocalization(); initLengthSelectObserver(); });
 
   })();

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" class="ams-light">
-<head><script src="/assets/ams-storage.js?v=nexora-1"></script>
+<head><script src="/assets/ams-storage.js?v=nexora-1"></script><script src="/assets/ams-session.js?v=1"></script>
 <meta charset="UTF-8" />
 <!-- viewport-fit=cover lets the composer respect the iPhone home-indicator inset;
      interactive-widget=resizes-content makes Android Chrome shrink the layout
@@ -231,6 +231,7 @@ function api(path, opts){
   }
   return fetch(path, opts).then(function(r){
     return r.json().catch(function(){ return null; }).then(function(j){
+      if(r.status === 401 && window.AMSSession){ AMSSession.rejected(); return new Promise(function(){}); }
       if(!r.ok) { var e = new Error((j && j.error) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
       return j;
     });

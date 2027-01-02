@@ -3,12 +3,13 @@
  */
 const jwt = require('jsonwebtoken');
 const db = require('./db');
+const sessions = require('./sessions');
 
 const SECRET = process.env.JWT_SECRET || 'ms-sms-dev-secret-change-in-production';
 
 function sign(user) {
   return jwt.sign(
-    { id: user.id, username: user.username, role: user.role },
+    { id: user.id, username: user.username, role: user.role, sid: sessions.create(user.id) },
     SECRET,
     { expiresIn: '12h' }
   );
@@ -31,6 +32,10 @@ function perUserRateLimit(req, res) {
   return false;
 }
 
+function sessionExpired(res) {
+  return res.status(401).json({ error: 'Session expired', code: 'SESSION_EXPIRED' });
+}
+
 // middleware: require valid panel token (rejects chat-only tokens)
 function authRequired(req, res, next) {
   const h = req.headers.authorization || '';
@@ -41,6 +46,7 @@ function authRequired(req, res, next) {
     if (req.user && req.user.type === 'chat') {
       return res.status(403).json({ error: 'Chat tokens cannot be used for panel access' });
     }
+    if (!sessions.isAlive(req.user.sid, req.user.id)) return sessionExpired(res);
     if (perUserRateLimit(req, res)) return;
     next();
   } catch (e) {
@@ -55,6 +61,7 @@ function chatAuthRequired(req, res, next) {
   if (!token) return res.status(401).json({ error: 'No token' });
   try {
     req.user = jwt.verify(token, SECRET);
+    if (!(req.user && req.user.type === 'chat') && !sessions.isAlive(req.user.sid, req.user.id)) return sessionExpired(res);
     if (perUserRateLimit(req, res)) return;
 
     // P21: If caller is accessing chat via panel token and role is agent, check chat unlock

@@ -16,6 +16,7 @@ const db = require('./db');
 const { createTables } = require('./schema');
 const { seed } = require('./seed');
 const { sign, authRequired, chatAuthRequired, requireRole, descendantIds, SECRET } = require('./auth');
+const sessions = require('./sessions');
 const backup = require('./backup');
 const providerSync = require('./providerSync');
 const smsFts = require('./fts');
@@ -1227,6 +1228,10 @@ app.post('/api/login', loginRateLimit, (req, res) => {
   try{ db.run('INSERT INTO audit_logs (user_id,username,role,action,module,details,ip) VALUES (?,?,?,?,?,?,?)',[u.id,u.username,u.role,'login','auth','Successful login',req.ip||'']); }catch(e){}
   res.json({ token, user: { id: u.id, username: u.username, role: u.role, name: u.name } });
 });
+
+/* Session state. GET never extends the session; only real user activity (POST) does. */
+app.get('/api/session', authRequired, (req, res) => res.json({ ok: true, idle_ms: sessions.IDLE_MS }));
+app.post('/api/session/activity', authRequired, (req, res) => { sessions.touch(req.user.sid); res.json({ ok: true }); });
 
 app.get('/api/me', authRequired, (req, res) => {
   const u = db.get('SELECT id,username,role,name,email,whatsapp FROM users WHERE id=?', [req.user.id]);
@@ -7114,6 +7119,7 @@ app.put('/api/profile', authRequired, (req, res) => {
   }
   const updated = db.get('SELECT id, username, role, name, email, whatsapp, contact, skype FROM users WHERE id=?', [req.user.id]);
   logAction(req, 'update_own_profile', 'profile', { username: newUsername, password_changed: !!newPassword });
+  sessions.destroy(req.user.sid);   // the new token below replaces this session
   res.json({ ok: true, user: updated, token: sign(updated) });
 });
 
@@ -7152,6 +7158,7 @@ app.put('/api/carrier-lock-password', authRequired, requireRole('admin'), (req,r
 
 app.post('/api/logout', authRequired, (req, res) => {
   logAction(req, 'logout', 'auth', 'User logged out');
+  sessions.destroy(req.user.sid);
   res.json({ ok: true });
 });
 
