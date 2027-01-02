@@ -1,58 +1,22 @@
 'use strict';
 /**
- * AMS SMS — BUSINESS DATA BACKUP
+ * AMS SMS — SMS CDR BACKUP
  * ============================================================================
- * Replaces the previous FULL database copy (VACUUM INTO of the whole live file)
- * with a small, self-contained SQLite database that carries ONLY approved
- * business data:
+ * The backup is a small SQLite file holding ONLY the SMS CDR data:
  *
- *   1. accounts           users            (id, username, bcrypt hash, identity)
- *   2. SMS history        sms_records      (content + ownership + payout inputs)
- *   3. range reference    ranges_ref       (id + name ONLY, a derived reference —
- *                                          never the ranges inventory table)
- *   4. payment history    payment_ledger   (agent ledger: earned/eligible/status)
- *                         payment_requests_v2 (withdrawals: amounts/status/txid)
+ *   sms_records: id, received_at, cli, message, payout_amount
  *
- * Everything else (chat, API/SMPP credentials, providers, inventory, limits,
- * sharing, complaints, branding, logs, jobs, settings, temporary records) is
- * NOT copied. The allowlist below is deny-by-default: a column is only ever
- * written to a backup when it is named in this file. New columns added to the
- * live schema therefore cannot leak into backups until they are reviewed and
- * added here deliberately.
+ * Nothing else is copied: no accounts, no numbers, no range names, no rates,
+ * no payment ledger / requests, no settings, credentials, chat or branding.
+ * Test SMS (is_test=1) are left out. The column list is deny-by-default.
  *
- * HOW A BACKUP IS BUILT (consistent + atomic)
- *   1. VACUUM INTO  -> a consistent point-in-time snapshot of the live database
- *                      in a temporary file (O(1) Node memory, single read txn).
- *   2. copy         -> the allowlisted columns are copied table-by-table from
- *                      that immutable snapshot into a brand-new database file
- *                      written as "<name>.sqlite.partial".
- *   3. validate     -> integrity_check + per-table row counts + version marker.
- *   4. fsync+rename -> the validated file is promoted atomically to its final
- *                      name. A crash can only ever leave a ".partial" file,
- *                      which retention removes; it can never leave a truncated
- *                      backup with a valid-looking name.
+ * DATA WINDOW  each file holds the SMS of the last BACKUP_RETENTION_MONTHS
+ *              (default 5) calendar months.
+ * FILE KEEP    backup files older than BACKUP_KEEP_HOURS (default 30) are
+ *              deleted automatically. The newest backup is always kept.
  *
- * The intermediate full snapshot is deleted in a `finally` block so peak disk
- * usage is one transient copy of the database — the same as the old behaviour.
- *
- * RESTORE SEMANTICS (important)
- *   A business backup is NOT a complete database image. It must never be used to
- *   replace the live file: that would delete every excluded table. Therefore
- *   `restoreBackup()` in ./backup.js refuses business backups and only accepts
- *   legacy full images. Business backups are verified by restoring them into an
- *   isolated temporary database (`verifyRestoreTest`) exactly as required.
- *
- * RETENTION
- *   5 CALENDAR months (not 180 days): the cutoff is computed with month
- *   arithmetic and day clamping, so 31 March - 1 month = 28/29 February.
- *   Only completed backup files directly inside the configured backup directory
- *   are ever deleted. Files currently being written, symlinks, directories and
- *   anything outside the directory are never touched. Abandoned *.partial /
- *   snapshot temp files older than BACKUP_STALE_TMP_HOURS are cleaned up.
- *
- * LOGGING
- *   Only file names, sizes, timings and row counts are ever logged. No password
- *   hashes, SMS content, wallet data or credentials are logged or returned.
+ * Built from a VACUUM INTO snapshot, written as *.partial, validated, then
+ * renamed atomically. It cannot replace the live database.
  * ============================================================================
  */
 const fs = require('fs');
@@ -71,10 +35,11 @@ const PARTIAL_SUFFIX = '.partial';
 const STALE_TMP_RE = /^(?:\.)?(?:ams|qtech|almada|nova)?-?sms-backup-[\w.-]+\.sqlite\.(?:partial|tmp)$|^\.ams-business-snapshot-[\w.-]+\.tmp$/;
 
 const BACKUP_FORMAT = 'ams-sms-business-backup';
-const BACKUP_VERSION = 1;                 // bump when the included set changes
+const BACKUP_VERSION = 2;                 // bump when the included set changes
 const APPLICATION_ID = 0x414d5342;        // 'AMSB' — written into the file header
 const DEFAULT_RETENTION_MONTHS = 5;
 const DEFAULT_STALE_TMP_HOURS = 6;
+const DEFAULT_KEEP_HOURS = 30;
 
 /* Absolute paths of files being written right now (never pruned). */
 const activeWrites = new Set();
@@ -89,54 +54,17 @@ let runInProgress = false;
  */
 const SPEC = [
   {
-    table: 'users',
-    label: 'Accounts',
-    required: ['id', 'username', 'password', 'role', 'name', 'parent_id', 'active', 'created_at'],
-    optional: ['email', 'whatsapp', 'contact', 'skype', 'payment_type', 'is_super_manager'],
-    // excluded on purpose: chat_display_name, legal_version, legal_accepted_at
-    // (chat profile / legal UI state, not account identity or financial data)
-  },
-  {
     table: 'sms_records',
-    label: 'SMS records',
-    required: ['id', 'number_id', 'number', 'range_id', 'cli', 'message', 'received_at',
-      'payout_rate', 'payout_amount', 'manager_id', 'agent_id', 'client_id'],
-    optional: ['sender_type', 'otp_code', 'is_otp', 'is_test', 'test_batch_id', 'source',
-      'payment_type', 'limit_reason'],
-  },
-  {
-    // Derived reference table: range id + historical range name only.
-    // The full `ranges` inventory (prefix, rates, currency, limits, provider,
-    // status, timestamps) is NOT included.
-    table: 'ranges_ref',
-    from: 'ranges',
-    label: 'Range names (reference only)',
-    required: ['id', 'name'],
+    label: 'SMS CDR',
+    required: ['id', 'received_at', 'cli', 'message', 'payout_amount'],
     optional: [],
-    noIndexes: true,
-  },
-  {
-    table: 'payment_ledger',
-    label: 'Payment ledger',
-    required: ['id', 'sms_record_id', 'agent_id', 'manager_id', 'range_id', 'payment_type',
-      'amount', 'earned_at', 'cycle_key', 'eligible_at', 'status', 'request_id', 'created_at'],
-    optional: [],
-  },
-  {
-    table: 'payment_requests_v2',
-    label: 'Payment requests',
-    required: ['id', 'agent_id', 'manager_id', 'payment_type', 'amount', 'status',
-      'requested_at', 'paid_at', 'rejected_at', 'txid', 'created_at'],
-    optional: ['processed_by', 'admin_notes', 'reject_reason'],
-    // excluded on purpose: wallet_address, binance_uid (payout destination
-    // identifiers — not required to reconstruct totals; txid stays as reference)
-    // excluded on purpose: screenshot_url (points at a file outside the backup)
   },
 ];
 
 /* Tables that must never appear inside a business backup. Used by the
    restore test to prove the excluded data really is absent. */
 const FORBIDDEN_TABLES = [
+  'users', 'ranges_ref', 'payment_ledger', 'payment_requests_v2',
   'chat_credentials', 'chat_conversations', 'chat_messages', 'chat_attachments',
   'chat_presence', 'chat_lock_prefs',
   'api_credentials', 'api_integrations', 'api_integration_seen', 'api_integration_logs',
@@ -152,26 +80,8 @@ const FORBIDDEN_TABLES = [
   'failed_sms_queue', 'sms_daily_stats', 'meta',
 ];
 
-/* Documented ID relationships between included tables. Foreign-key CONSTRAINTS
-   are intentionally not reproduced in the backup (the targets — numbers, ranges,
-   providers — are excluded), but every ID is preserved verbatim so the
-   relationships can be reconstructed with a join. */
-const RELATIONS = [
-  ['users.parent_id', 'users.id', 'account hierarchy (manager/agent/client chain)'],
-  ['sms_records.manager_id', 'users.id', 'SMS owner — manager'],
-  ['sms_records.agent_id', 'users.id', 'SMS owner — agent'],
-  ['sms_records.client_id', 'users.id', 'SMS owner — client'],
-  ['sms_records.range_id', 'ranges_ref.id', 'range name reference (id + name only)'],
-  ['sms_records.number_id', 'number value (snapshotted)', 'number_id kept; numbers table excluded'],
-  ['payment_ledger.sms_record_id', 'sms_records.id', 'one ledger row per agent-involved SMS'],
-  ['payment_ledger.agent_id', 'users.id', 'ledger owner — agent'],
-  ['payment_ledger.manager_id', 'users.id', 'ledger owner — manager'],
-  ['payment_ledger.range_id', 'ranges_ref.id', 'range name reference'],
-  ['payment_ledger.request_id', 'payment_requests_v2.id', 'withdrawal that settled the ledger rows'],
-  ['payment_requests_v2.agent_id', 'users.id', 'withdrawal owner — agent'],
-  ['payment_requests_v2.manager_id', 'users.id', 'withdrawal approver — manager'],
-  ['payment_requests_v2.processed_by', 'users.id', 'account that processed the withdrawal'],
-];
+/* Only one table is backed up, so there are no relationships to record. */
+const RELATIONS = [];
 
 /* ------------------------------------------------------------------ *
  * Small helpers
@@ -344,31 +254,9 @@ function buildTableDdl(outTable, columns) {
    constraints that guarantee one ledger row per SMS and one row per username
    are preserved as unique indexes. */
 const OUTPUT_INDEXES = {
-  users: [
-    'CREATE UNIQUE INDEX ux_bk_users_username ON users(username)',
-    'CREATE INDEX ix_bk_users_role ON users(role)',
-    'CREATE INDEX ix_bk_users_parent ON users(parent_id)',
-  ],
   sms_records: [
     'CREATE INDEX ix_bk_sms_received ON sms_records(received_at)',
-    'CREATE INDEX ix_bk_sms_number ON sms_records(number)',
-    'CREATE INDEX ix_bk_sms_range ON sms_records(range_id)',
-    'CREATE INDEX ix_bk_sms_manager ON sms_records(manager_id)',
-    'CREATE INDEX ix_bk_sms_agent ON sms_records(agent_id)',
-    'CREATE INDEX ix_bk_sms_client ON sms_records(client_id)',
     'CREATE INDEX ix_bk_sms_cli ON sms_records(cli)',
-  ],
-  payment_ledger: [
-    'CREATE UNIQUE INDEX ux_bk_ledger_sms ON payment_ledger(sms_record_id)',
-    'CREATE INDEX ix_bk_ledger_agent ON payment_ledger(agent_id)',
-    'CREATE INDEX ix_bk_ledger_manager ON payment_ledger(manager_id)',
-    'CREATE INDEX ix_bk_ledger_status ON payment_ledger(status)',
-    'CREATE INDEX ix_bk_ledger_cycle ON payment_ledger(cycle_key)',
-    'CREATE INDEX ix_bk_ledger_request ON payment_ledger(request_id)',
-  ],
-  payment_requests_v2: [
-    'CREATE INDEX ix_bk_req_agent ON payment_requests_v2(agent_id)',
-    'CREATE INDEX ix_bk_req_status ON payment_requests_v2(status)',
   ],
 };
 
@@ -410,58 +298,31 @@ function tableCount(handle, table) {
   catch (_) { return null; }
 }
 
-function collectMetrics(handle) {
-  const has = t => !!handle.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(t);
+/* `where` limits the live side to the same rows a backup would hold. */
+function collectMetrics(handle, where = '') {
   const m = {};
   m.tables = (handle.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all() || [])
     .map(r => r.name).sort();
-  m.users_total = has('users') ? tableCount(handle, 'users') : 0;
-  m.users_by_role = has('users')
-    ? digestQuery(handle, 'SELECT role AS k, COUNT(*) AS c FROM users GROUP BY role ORDER BY role') : null;
-  m.sms_total = has('sms_records') ? tableCount(handle, 'sms_records') : 0;
-  m.sms_by_number = has('sms_records')
-    ? digestQuery(handle, 'SELECT number AS k, COUNT(*) AS c FROM sms_records GROUP BY number ORDER BY number') : null;
-  m.sms_by_range = has('sms_records')
-    ? digestQuery(handle, 'SELECT range_id AS k, COUNT(*) AS c FROM sms_records GROUP BY range_id ORDER BY range_id') : null;
-  m.sms_by_account = has('sms_records')
-    ? digestQuery(handle, 'SELECT manager_id AS k, agent_id AS a, client_id AS cl, COUNT(*) AS c FROM sms_records GROUP BY manager_id, agent_id, client_id ORDER BY manager_id, agent_id, client_id') : null;
-  m.sms_by_day = has('sms_records')
-    ? digestQuery(handle, 'SELECT substr(received_at,1,10) AS k, COUNT(*) AS c FROM sms_records GROUP BY k ORDER BY k') : null;
-  m.sms_payout_total = has('sms_records')
-    ? digestQuery(handle, 'SELECT payout_amount AS amount, payout_rate AS r FROM sms_records').amount_total : null;
-  m.ledger_total = has('payment_ledger') ? tableCount(handle, 'payment_ledger') : 0;
-  m.ledger_by_account = has('payment_ledger')
-    ? digestQuery(handle, 'SELECT agent_id AS a, manager_id AS m, payment_type AS p, status AS s, amount AS amount FROM payment_ledger ORDER BY agent_id, manager_id, payment_type, status, id') : null;
-  m.ledger_amount_total = has('payment_ledger')
-    ? digestQuery(handle, 'SELECT amount AS amount, status AS s FROM payment_ledger').amount_total : null;
-  m.requests_total = has('payment_requests_v2') ? tableCount(handle, 'payment_requests_v2') : 0;
-  m.requests_by_status = has('payment_requests_v2')
-    ? digestQuery(handle, 'SELECT status AS s, amount AS amount FROM payment_requests_v2 ORDER BY id') : null;
-  m.range_names = has('ranges_ref')
-    ? digestQuery(handle, 'SELECT id AS k, name AS n FROM ranges_ref ORDER BY id')
-    : (has('ranges')
-      /* live side: same id+name projection from the inventory table, so the
-         restored reference can be compared with the source it came from */
-      ? digestQuery(handle, 'SELECT id AS k, name AS n FROM ranges ORDER BY id') : null);
+  const w = where ? ' WHERE ' + where : '';
+  m.sms_total = Number(handle.prepare('SELECT COUNT(*) AS c FROM sms_records' + w).get().c || 0);
+  m.sms_by_cli = digestQuery(handle, `SELECT cli AS k, COUNT(*) AS c FROM sms_records${w} GROUP BY cli ORDER BY cli`);
+  m.sms_by_day = digestQuery(handle, `SELECT substr(received_at,1,10) AS k, COUNT(*) AS c FROM sms_records${w} GROUP BY k ORDER BY k`);
+  m.sms_payout_total = digestQuery(handle, `SELECT payout_amount FROM sms_records${w}`).amount_total;
   return m;
 }
 
 const METRIC_LABELS = {
-  users_total: 'Account count',
-  users_by_role: 'Accounts by role',
   sms_total: 'SMS count',
-  sms_by_number: 'Number-wise SMS count',
-  sms_by_range: 'Range-wise SMS count',
-  sms_by_account: 'Account-wise SMS count',
+  sms_by_cli: 'CLI-wise SMS count',
   sms_by_day: 'Daily SMS count',
   sms_payout_total: 'SMS payout total',
-  ledger_total: 'Ledger row count',
-  ledger_by_account: 'Ledger by account/type/status',
-  ledger_amount_total: 'Ledger amount total',
-  requests_total: 'Payment request count',
-  requests_by_status: 'Requests by status/amount',
-  range_names: 'Range name reference',
 };
+
+/* SQL filter for the rows a backup holds, relative to `now`. */
+function dataWindowSql(now = new Date()) {
+  const from = retentionCutoff(now).toISOString().slice(0, 19).replace('T', ' ');
+  return `COALESCE(is_test,0)=0 AND received_at >= ${qLiteral(from)}`;
+}
 
 /* ------------------------------------------------------------------ *
  * Create a business backup
@@ -538,7 +399,7 @@ function createBusinessBackup(db, reason = 'manual', opts = {}) {
     out.exec('BEGIN');
     for (const item of plan) {
       const cols = item.include.map(c => qIdent(c.name)).join(', ');
-      const sql = `INSERT INTO main.${qIdent(item.spec.table)} (${cols}) SELECT ${cols} FROM snap.${qIdent(item.srcTable)}`;
+      const sql = `INSERT INTO main.${qIdent(item.spec.table)} (${cols}) SELECT ${cols} FROM snap.${qIdent(item.srcTable)} WHERE ${dataWindowSql()}`;
       out.prepare(sql).run();
       const rows = tableCount(out, item.spec.table);
       const indexes = item.spec.noIndexes ? [] : createOutputIndexes(out, item.spec.table, warnings);
@@ -560,6 +421,7 @@ function createBusinessBackup(db, reason = 'manual', opts = {}) {
       source_db: db && db.getDbFile ? path.basename(db.getDbFile()) : '',
       source_size_bytes: sourceSize === null ? '' : String(sourceSize),
       retention_months: String(retentionMonths()),
+      data_window: dataWindowSql(new Date(started)),
       sqlite_version: String(src.pragma('user_version', { simple: true }) !== undefined ? (src.prepare('SELECT sqlite_version() AS v').get().v) : ''),
       node_version: process.version,
       tables: JSON.stringify(tableReport.map(t => ({ table: t.table, rows: t.rows }))),
@@ -580,7 +442,7 @@ function createBusinessBackup(db, reason = 'manual', opts = {}) {
     if (!check.ok) throw new Error('Backup validation failed: ' + check.error);
     fsyncFile(partPath);
     fs.renameSync(partPath, finalPath);         // atomic on the same filesystem
-    /* Account hashes are inside the file: keep it owner-only. */
+    /* SMS content is inside the file: keep it owner-only. */
     try { fs.chmodSync(finalPath, 0o600); } catch (_) {}
     fsyncDir(dir);
     activeWrites.delete(partPath);
@@ -659,6 +521,10 @@ function staleTmpHours() {
   const n = parseInt(process.env.BACKUP_STALE_TMP_HOURS || String(DEFAULT_STALE_TMP_HOURS), 10);
   return Number.isFinite(n) && n > 0 ? n : DEFAULT_STALE_TMP_HOURS;
 }
+function keepHours() {
+  const n = parseFloat(process.env.BACKUP_KEEP_HOURS || String(DEFAULT_KEEP_HOURS));
+  return Number.isFinite(n) && n > 0 ? n : DEFAULT_KEEP_HOURS;
+}
 /** Calendar-month subtraction with day clamping (31 Mar − 1 month = 28/29 Feb). */
 function subtractCalendarMonths(date, months) {
   const y = date.getUTCFullYear();
@@ -673,12 +539,16 @@ function subtractCalendarMonths(date, months) {
 function retentionCutoff(now = new Date(), months = retentionMonths()) {
   return subtractCalendarMonths(now, months);
 }
+function fileCutoff(now = new Date()) {
+  return new Date(now.getTime() - keepHours() * 60 * 60 * 1000);
+}
 function retentionInfo(now = new Date()) {
-  const months = retentionMonths();
   return {
-    mode: 'calendar-months',
-    months,
-    cutoff: retentionCutoff(now, months).toISOString(),
+    mode: 'rolling-hours',
+    keep_hours: keepHours(),
+    months: retentionMonths(),
+    data_from: retentionCutoff(now).toISOString(),
+    cutoff: fileCutoff(now).toISOString(),
     computed_at: now.toISOString(),
   };
 }
@@ -688,19 +558,25 @@ function cleanupOldBackups(opts = {}) {
   const now = opts.now ? new Date(opts.now) : new Date();
   const dryRun = !!opts.dryRun;
   const log = opts.log || null;
-  const months = retentionMonths();
-  const cutoff = retentionCutoff(now, months);
+  const hours = keepHours();
+  const cutoff = fileCutoff(now);
   const cutoffMs = cutoff.getTime();
   const staleMs = staleTmpHours() * 60 * 60 * 1000;
   const report = {
     dir,
-    retention: { mode: 'calendar-months', months, cutoff: cutoff.toISOString() },
+    retention: { mode: 'rolling-hours', keep_hours: hours, cutoff: cutoff.toISOString() },
     deleted: [], kept: [], skipped: [], removed_temp: [], errors: [],
   };
-
   let entries;
   try { entries = fs.readdirSync(dir); }
   catch (e) { report.errors.push('cannot read backup dir: ' + e.message); return report; }
+
+  /* The newest backup is never deleted, even if backups have stopped running. */
+  let newest = '', newestMs = -1;
+  for (const name of entries) {
+    if (!isBackupFileName(name)) continue;
+    try { const m = fs.lstatSync(path.join(dir, name)).mtimeMs; if (m > newestMs) { newestMs = m; newest = name; } } catch (_) {}
+  }
 
   for (const name of entries) {
     const full = path.join(dir, name);
@@ -724,7 +600,7 @@ function cleanupOldBackups(opts = {}) {
     if (!isBackupFileName(name)) continue;          // not a backup of ours
     if (activeWrites.has(full)) { report.skipped.push({ file: name, why: 'being written' }); continue; }
 
-    if (st.mtimeMs < cutoffMs) {
+    if (st.mtimeMs < cutoffMs && name !== newest) {
       if (!dryRun) {
         try { fs.unlinkSync(full); }
         catch (e) { report.errors.push(name + ': ' + e.message); continue; }
@@ -736,7 +612,7 @@ function cleanupOldBackups(opts = {}) {
   }
 
   if (log) {
-    log.log(`• Backup retention (${months} calendar months, cutoff ${cutoff.toISOString().slice(0, 10)}): ` +
+    log.log(`• Backup retention (files kept ${hours} hours): ` +
       `${report.deleted.length} deleted, ${report.kept.length} kept` +
       (report.removed_temp.length ? `, ${report.removed_temp.length} stale temp file(s) removed` : ''));
     for (const d of report.deleted) log.log('  deleted ' + d);
@@ -784,21 +660,19 @@ function verifyRestoreTest(dbOrFile, fileName, opts = {}) {
     } catch (_) { live = null; }
 
     const restoredMetrics = collectMetrics(restored);
-    const liveMetrics = live ? collectMetrics(live) : null;
+    const liveMetrics = live ? collectMetrics(live, meta.data_window || dataWindowSql()) : null;
 
     const comparisons = [];
     for (const key of Object.keys(METRIC_LABELS)) {
       const r = restoredMetrics[key];
       const l = liveMetrics ? liveMetrics[key] : null;
-      const sameAsBackupCounts = !(key in { users_total: 1, sms_total: 1, ledger_total: 1, requests_total: 1 })
-        || expectedCounts.some(t => t.rows === r);
       const identical = l === null ? null : JSON.stringify(l) === JSON.stringify(r);
       comparisons.push({
         metric: METRIC_LABELS[key],
         restored: r,
         source_now: l,
         matches_source: identical,
-        note: identical === false ? 'Live database changed after this backup (new SMS/payments) — expected drift, not a restore failure' : '',
+        note: identical === false ? 'Live database changed after this backup (new SMS) — expected drift, not a restore failure' : '',
         restored_has_data: !!(r && (typeof r === 'object' ? (r.rows > 0 || r > 0) : r)),
       });
     }
@@ -810,25 +684,19 @@ function verifyRestoreTest(dbOrFile, fileName, opts = {}) {
     for (const t of presentTables) {
       let cols;
       try { cols = restored.pragma('table_info(' + qIdent(t) + ')').map(c => c.name); } catch (_) { continue; }
-      for (const bad of ['chat_password_hash', 'chat_pin_hash', 'api_key', 'api_secret', 'password_hash_token', 'wallet_address', 'binance_uid']) {
+      for (const bad of ['password', 'number', 'number_id', 'range_id', 'otp_code', 'agent_id', 'manager_id', 'client_id']) {
         if (cols.includes(bad)) leaks.push(`${t}.${bad}`);
       }
     }
 
-    /* Referential sanity of the preserved IDs (report-only). */
-    const orphans = {};
-    const orphanQuery = (name, sql) => {
-      try { orphans[name] = Number(restored.prepare(sql).get().c || 0); } catch (_) { orphans[name] = null; }
-    };
-    orphanQuery('sms_owner_not_in_users', "SELECT COUNT(*) AS c FROM sms_records WHERE COALESCE(manager_id,agent_id,client_id) IS NOT NULL AND COALESCE(manager_id,-1) NOT IN (SELECT id FROM users) AND COALESCE(agent_id,-1) NOT IN (SELECT id FROM users) AND COALESCE(client_id,-1) NOT IN (SELECT id FROM users)");
-    orphanQuery('ledger_sms_missing', "SELECT COUNT(*) AS c FROM payment_ledger WHERE sms_record_id IS NOT NULL AND sms_record_id NOT IN (SELECT id FROM sms_records)");
-    orphanQuery('sms_range_name_missing', "SELECT COUNT(*) AS c FROM sms_records WHERE range_id IS NOT NULL AND range_id NOT IN (SELECT id FROM ranges_ref)");
+    const countOk = expectedCounts.every(t => tableCount(restored, t.table) === t.rows);
 
     const restoreOk = String(integrity) === 'ok'
       && appId === APPLICATION_ID
       && meta.backup_format === BACKUP_FORMAT
       && forbiddenPresent.length === 0
-      && leaks.length === 0;
+      && leaks.length === 0
+      && countOk;
 
     const result = {
       ok: restoreOk,
@@ -844,7 +712,6 @@ function verifyRestoreTest(dbOrFile, fileName, opts = {}) {
       comparisons,
       excluded_tables_present: forbiddenPresent,
       sensitive_columns_present: leaks,
-      orphan_counts: orphans,
       duration_ms: Date.now() - started,
     };
     return result;
@@ -906,6 +773,8 @@ module.exports = {
   retentionCutoff,
   retentionInfo,
   retentionMonths,
+  keepHours,
+  dataWindowSql,
   subtractCalendarMonths,
   decimalAdd,
   decimalToString,

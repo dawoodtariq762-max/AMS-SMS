@@ -4,14 +4,13 @@
  * AMS SMS — verify a BUSINESS DATA BACKUP, or preview retention.
  * ---------------------------------------------------------------------------
  * Restore test (default): copies the backup into an ISOLATED temporary
- * database, runs integrity_check, compares account / SMS / number-wise /
- * range-wise / account-wise counts and payment totals with the live database,
- * and confirms the excluded tables are absent. The live database is opened
- * READ-ONLY and is never modified.
+ * database, runs integrity_check, compares SMS / CLI / daily counts and payout
+ * total with the live database, and confirms nothing else is inside. The live
+ * database is opened READ-ONLY and is never modified.
  *
  * Retention: with --retention-dry-run nothing is deleted; the report shows
- * exactly which files are older than 5 calendar months. --prune performs the
- * real cleanup (same code path the panel/auto-backup timer uses).
+ * which files are older than BACKUP_KEEP_HOURS (default 30). --prune performs
+ * the real cleanup (same code path the auto-backup timer uses).
  *
  * Usage (run from the application directory):
  *   node scripts/verify-business-backup.js                 # newest backup
@@ -19,10 +18,11 @@
  *   node scripts/verify-business-backup.js --json
  *   node scripts/verify-business-backup.js --retention-dry-run
  *
- * Env: BACKUP_DIR, DB_FILE, BACKUP_RETENTION_MONTHS (default 5)
+ * Env: BACKUP_DIR, DB_FILE, BACKUP_RETENTION_MONTHS (default 5), BACKUP_KEEP_HOURS (default 30)
  */
 const fs = require('fs');
 const path = require('path');
+try { require('dotenv').config({ path: path.join(__dirname, '..', '.env') }); } catch (_) {}
 
 function arg(name, fallback = null) {
   const i = process.argv.indexOf('--' + name);
@@ -42,7 +42,7 @@ let business;
 try { business = require('../backend/businessBackup'); }
 catch (e) {
   console.error('Cannot load backend/businessBackup.js — run this from the application directory:');
-  console.error('  cd /root/AMS-SMS && node scripts/verify-business-backup.js');
+  console.error('  cd /opt/nexora && node scripts/verify-business-backup.js');
   process.exit(2);
 }
 
@@ -64,8 +64,7 @@ if (arg('retention-dry-run') || arg('prune')) {
   if (asJson) { out(report); }
   else {
     console.log('Backup directory : ' + report.dir);
-    console.log('Retention        : ' + report.retention.months + ' calendar months (cutoff ' +
-      report.retention.cutoff.slice(0, 10) + ')');
+    console.log('Retention        : files kept ' + report.retention.keep_hours + ' hours');
     console.log('Mode             : ' + (arg('prune') ? 'PRUNE (files are being deleted)' : 'DRY RUN (nothing deleted)'));
     console.log('Would delete     : ' + report.deleted.length + (report.deleted.length ? '\n  ' + report.deleted.join('\n  ') : ''));
     console.log('Kept             : ' + report.kept.length);
@@ -129,7 +128,6 @@ for (const c of result.comparisons) {
 console.log('---------------------------------------------------------');
 console.log('Excluded tables present    : ' + (result.excluded_tables_present.length ? result.excluded_tables_present.join(', ') : 'none ✓'));
 console.log('Sensitive columns present  : ' + (result.sensitive_columns_present.length ? result.sensitive_columns_present.join(', ') : 'none ✓'));
-console.log('Orphan reference counts    : ' + JSON.stringify(result.orphan_counts));
 console.log('---------------------------------------------------------');
 console.log((result.ok ? '✓ RESTORE TEST PASSED' : '✗ RESTORE TEST FAILED') + ' in ' + result.duration_ms + ' ms');
 process.exit(result.ok ? 0 : 1);
