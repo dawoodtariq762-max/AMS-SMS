@@ -19,6 +19,7 @@
  * authenticated, conversation-authorised download route.
  */
 'use strict';
+const sessions = require('./sessions');
 const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
@@ -633,7 +634,10 @@ module.exports = function mountChatApp(app, deps) {
     markOnline(req.user.id);
 
     const hb = setInterval(() => {
-      try { res.write(': ping\\n\\n'); touchPresence(req.user.id); } catch (_) {}
+      try {
+        if (!sessions.isAlive(req.user.sid, req.user.id)) return res.end();   // signed out / expired
+        res.write(': ping\\n\\n'); touchPresence(req.user.id);
+      } catch (_) {}
     }, 25000);
 
     req.on('close', () => {

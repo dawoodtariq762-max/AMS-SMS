@@ -330,6 +330,14 @@ db.run(`CREATE TABLE IF NOT EXISTS payment_notifications_v2 (
     created_at TEXT DEFAULT (datetime('now'))
   )`);
 
+  /* Panel login sessions (server-side idle expiry — see backend/sessions.js) */
+  db.run(`CREATE TABLE IF NOT EXISTS user_sessions (
+    sid TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    last_activity INTEGER NOT NULL
+  )`);
+
   db.run(`CREATE TABLE IF NOT EXISTS audit_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER,
